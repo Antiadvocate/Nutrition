@@ -76,6 +76,58 @@ JSON with lenient parsing, so most of the catalogue works.
 - **Backup and restore** the whole log as JSON
 - **Installable PWA** — the shell works offline
 
+## iPhone app and widget
+
+`ios/` wraps the same web app in a native shell and adds what a web page can't:
+
+- **Home Screen widget.** *Snap a meal* (small, medium, Lock Screen) opens
+  straight to the camera; the medium size also has *Describe*, which opens to a
+  text box (use the keyboard mic to dictate). Take the photo, add a line
+  ("~200 g, olive oil"), tap **Log it** and leave. It is estimated in the
+  background with the same prompt and model as the app, added to today, and a
+  notification confirms it. The widget shows today's calories and protein.
+- **Siri / Shortcuts / Action button.** *Log a meal* runs without opening the
+  app: "Log a meal in Nutrition" and say what you ate. In Shortcuts it takes an
+  optional photo, so *Take Photo → Dictate Text → Log a meal* never shows the
+  app at all. *Snap a meal* opens straight to the camera (good on the Action
+  button).
+- Nothing is lost offline: a meal that can't be analysed is kept and retried
+  when the app next opens; after three failures it goes into the log as
+  "eaten, not measured". Widget logs skip the pause.
+
+### Install it
+
+1. Every push that touches the app builds an unsigned IPA in GitHub Actions
+   (`.github/workflows/ios.yml`) and publishes it to the
+   [`ios-latest` release](../../releases/tag/ios-latest).
+2. Open **iloader**, sign in with your Apple ID, choose *Import IPA* and pick
+   `Nutrition.ipa`. If it asks how to handle app extensions, register them
+   (the widget needs its own App ID). It uses 2 of a free account's 10 App IDs
+   per week.
+3. On the phone: Settings → General → VPN & Device Management → trust your
+   Apple ID. With a free account the signature lasts 7 days; refresh it in
+   iloader/SideStore before then.
+4. Open the app once and add your OpenRouter key in **AI Engine**. The native
+   capture uses that key, so the widget won't work until the app has seen it.
+5. Long-press the Home Screen → **+** → Nutrition, and add the widget.
+
+The app has its own storage, separate from Safari's. To bring over history from
+the web version, export a backup there (Reference → Backup & restore) and import it in
+the app.
+
+### Building it yourself
+
+Needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```bash
+npm ci && npm run build
+cd ios && xcodegen generate && open Nutrition.xcodeproj
+```
+
+The widget reads totals from an App Group. Sideloaders rename the group with
+your team ID, so the code discovers it at runtime (`ios/Shared/Shared.swift`).
+If none resolves, the widget still opens capture but shows no totals.
+
 ## Local development
 
 ```bash
