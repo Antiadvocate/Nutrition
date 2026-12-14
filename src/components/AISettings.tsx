@@ -94,7 +94,7 @@ export function AISettings() {
             exit={{ y: 40, opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             onClick={e => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-outline)] rounded-t-3xl sm:rounded-3xl p-6 space-y-6 shadow-2xl"
+            className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-[var(--color-surface)] border border-[var(--color-outline)] rounded-t-3xl sm:rounded-3xl p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] space-y-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4">
               <div>

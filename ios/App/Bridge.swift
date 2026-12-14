@@ -30,6 +30,13 @@ final class Bridge: NSObject, ObservableObject {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(AppSchemeHandler(), forURLScheme: AppSchemeHandler.scheme)
         config.userContentController.add(self, name: "native")
+        // Before first paint, so the system fonts and native touch rules in
+        // index.css apply without a flash of the web styling.
+        config.userContentController.addUserScript(WKUserScript(
+            source: "document.documentElement.classList.add('ios-app');",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
 
@@ -80,6 +87,8 @@ final class Bridge: NSObject, ObservableObject {
             Inbox.remove(ids: Set(ids))
         case "theme":
             isDark = (body["theme"] as? String) != "light"
+        case "haptic":
+            Haptics.play(body["kind"] as? String ?? "tap")
         case "capture":
             Router.shared.open((body["mode"] as? String) == "text" ? .text : .photo)
         default:
@@ -115,6 +124,33 @@ final class Bridge: NSObject, ObservableObject {
         while let next = top.presentedViewController { top = next }
         controller.popoverPresentationController?.sourceView = top.view
         top.present(controller, animated: true)
+    }
+}
+
+/// Haptics for the web app, which has no vibration API inside WKWebView.
+@MainActor
+enum Haptics {
+    private static let soft = UIImpactFeedbackGenerator(style: .soft)
+    private static let selection = UISelectionFeedbackGenerator()
+    private static let notification = UINotificationFeedbackGenerator()
+
+    static func play(_ kind: String) {
+        switch kind {
+        case "tap":
+            // Short and soft, not a click.
+            soft.impactOccurred(intensity: 0.6)
+            soft.prepare()
+        case "select":
+            selection.selectionChanged()
+        case "success":
+            notification.notificationOccurred(.success)
+        case "warning":
+            notification.notificationOccurred(.warning)
+        case "error":
+            notification.notificationOccurred(.error)
+        default:
+            break
+        }
     }
 }
 

@@ -40,10 +40,10 @@ export default function App() {
 
   return (
     <StoreProvider>
-      <div className="flex flex-col h-screen bg-[var(--color-bg-base)] text-[var(--color-on-surface)] font-sans overflow-hidden transition-colors duration-300">
+      <div className="flex flex-col h-screen pt-safe bg-[var(--color-bg-base)] text-[var(--color-on-surface)] font-sans overflow-hidden transition-colors duration-300">
         {activeTab !== 'dashboard' && <Header />}
         
-        <main ref={mainRef} className="flex-1 overflow-y-auto relative">
+        <main ref={mainRef} className="flex-1 overflow-y-auto relative" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <ErrorBoundary key={activeTab}>
             {activeTab === 'dashboard' && <Dashboard />}
             {activeTab === 'foodlog' && (

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { haptic } from '../../lib/native';
 
 type ToastAction = { label: string; onClick: () => void };
 type ToastOptions = { action?: ToastAction; duration?: number; tone?: 'default' | 'error' };
@@ -8,6 +9,7 @@ type ToastItem = { id: number; text: string } & ToastOptions;
 let toastFn: ((msg: string, options?: ToastOptions) => void) | null = null;
 
 export const toast = (msg: string, options?: ToastOptions) => {
+  if (options?.tone === 'error') haptic('error');
   if (toastFn) toastFn(msg, options);
 };
 
@@ -29,7 +31,7 @@ export function Toaster() {
   const dismiss = (id: number) => setMessages(prev => prev.filter(m => m.id !== id));
 
   return (
-    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-2 px-4 w-full max-w-md pointer-events-none">
+    <div className="fixed top-[calc(env(safe-area-inset-top)+1.5rem)] left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-2 px-4 w-full max-w-md pointer-events-none">
       <AnimatePresence>
         {messages.map(m => (
           <motion.div

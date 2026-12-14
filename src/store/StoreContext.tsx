@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 import { format, startOfDay, subDays } from 'date-fns';
 import { generateId } from '../lib/utils';
 import { coerceFood } from '../lib/ai';
-import type { NativeInboxItem } from '../lib/native';
+import { haptic, type NativeInboxItem } from '../lib/native';
 
 export type Macro = { calories: number; protein: number; carbs: number; fats: number; fiber: number };
 
@@ -408,6 +408,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const addEntry = (entry: FoodEntry) => {
     const enriched = estimateMicrosIfMissing(entry);
     mutateDay(data => ({ ...data, entries: [enriched, ...data.entries], isSaved: false }));
+    haptic('success');
   };
 
   const updateEntry = (id: string, updates: Partial<FoodEntry>) => {

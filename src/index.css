@@ -59,6 +59,50 @@ h1, h2, h3, .font-display {
   font-family: var(--font-mono);
 }
 
+/*
+ * Safe areas: the notch / Dynamic Island at the top, the home indicator at the
+ * bottom. Zero on desktop; real values in the iOS app and the home-screen web app.
+ */
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+
+/*
+ * Inside the iOS app (Bridge.swift adds .ios-app before first paint): the
+ * system typefaces, and none of the habits that give a web view away.
+ */
+.ios-app {
+  --font-sans: -apple-system, system-ui, sans-serif;
+  --font-display: -apple-system, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.ios-app body {
+  letter-spacing: normal;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+.ios-app input,
+.ios-app textarea,
+.ios-app [contenteditable],
+.ios-app .selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.ios-app button,
+.ios-app a,
+.ios-app label,
+.ios-app [role='button'] {
+  touch-action: manipulation;
+}
+/* Pressed controls dim, as UIKit's do. */
+.ios-app button:not(:disabled):active,
+.ios-app [role='button']:active {
+  opacity: 0.6;
+}
+
 /* Glassmorphism and Elegant UI overlays */
 .ambient-glow-purple {
   background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0) 70%);
