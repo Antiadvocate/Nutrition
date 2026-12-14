@@ -1,0 +1,98 @@
+name: Build iOS IPA
+
+# Builds an unsigned IPA (app + widget extension) for sideloading with iloader,
+# AltStore or SideStore, which sign it with your own Apple ID on install.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Build web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+
+      - name: Build app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/Nutrition.xcodeproj \
+            -scheme Nutrition \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1 || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log || true
+          echo "--- warnings in our sources ---"
+          grep -E "ios/(App|Shared|Widget)/[^ ]+: warning:" build.log | sort -u | head -60 || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Show compiler errors
+        if: failure()
+        run: grep -n -B2 -A6 "error:" build.log | head -200 || true
+
+      - name: Package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Nutrition.app
+          test -d "$APP/PlugIns/NutritionWidget.appex"
+          test -f "$APP/dist/index.html"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out
+          zip -qry Nutrition.ipa Payload
+          ls -la Nutrition.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nutrition-ipa
+          path: out/Nutrition.ipa
+
+      # A rolling release with a stable download link:
+      # https://github.com/<owner>/<repo>/releases/download/ios-latest/Nutrition.ipa
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-latest --yes --cleanup-tag || true
+          gh release create ios-latest out/Nutrition.ipa \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "iOS build (latest)" \
+            --notes "Unsigned IPA built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Install with iloader (or AltStore/SideStore); it is signed with your Apple ID on install."

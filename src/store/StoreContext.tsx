@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { format, startOfDay, subDays } from 'date-fns';
 import { generateId } from '../lib/utils';
+import { coerceFood } from '../lib/ai';
+import type { NativeInboxItem } from '../lib/native';
 
 export type Macro = { calories: number; protein: number; carbs: number; fats: number; fiber: number };
 
@@ -71,6 +73,14 @@ type DayData = {
 };
 
 const emptyDay = (): DayData => ({ entries: [], dayType: 'heavy', burnedCalories: 47, isSaved: false, water: 0, pauses: [], released: false });
+
+/** A day not yet stored, with its daily and weekly repeating entries filled in. */
+function seededDay(repeating: FoodEntry[], dayOfWeek: number): DayData {
+  const entries = repeating
+    .filter(r => r.repeat === 'daily' || (r.repeat === 'weekly' && r.repeatDayOfWeek === dayOfWeek))
+    .map(r => ({ ...r, id: generateId(), sourceRepeatId: r.id }));
+  return { ...emptyDay(), entries };
+}
 
 export type TargetProfile = {
   id: string;
@@ -144,6 +154,8 @@ type StoreContextType = {
   recordPause: (pause: Omit<PauseRecord, 'id' | 'ts' | 'time'>) => void;
   releaseDay: (released: boolean) => void;
   restoreEntry: (entry: FoodEntry, index: number) => void;
+  /** Takes in meals logged natively (widget, Siri). Returns the ids now in the store. */
+  ingestNative: (items: NativeInboxItem[]) => { stored: string[]; added: FoodEntry[] };
   exportData: () => string;
   importData: (json: string, mode: 'merge' | 'replace') => { days: number; entries: number };
   /** Set when localStorage refuses a write, so the UI can warn instead of silently losing data. */
@@ -374,20 +386,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const dateKey = format(currentDate, 'yyyy-MM-dd');
 
   const currentDayData = useMemo(() => {
-    let data = state.days?.[dateKey];
-    if (!data) {
-      const dayOfWeek = currentDate.getDay();
-      const repeatingEntries = state.repeating.filter(r => {
-        if (r.repeat === 'daily') return true;
-        if (r.repeat === 'weekly') {
-          return r.repeatDayOfWeek === dayOfWeek;
-        }
-        return false;
-      }).map(r => ({ ...r, id: generateId(), sourceRepeatId: r.id }));
-
-      data = { ...emptyDay(), entries: repeatingEntries };
-    }
-    return data;
+    return state.days?.[dateKey] || seededDay(state.repeating, currentDate.getDay());
   }, [state.days, dateKey, state.repeating, currentDate]);
 
   useEffect(() => {
@@ -473,6 +472,73 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const setWaterTarget = (ml: number) => {
     setState(prev => ({ ...prev, waterTarget: Math.max(0, ml) }));
+  };
+
+  /**
+   * Meals from the iOS widget or Siri land on the day they were eaten, not the
+   * day on screen. Idempotent by id, so a repeated delivery never doubles a meal.
+   */
+  const ingestNative = (items: NativeInboxItem[]) => {
+    const stored: string[] = [];
+    const added: FoodEntry[] = [];
+    const byDay = new Map<string, FoodEntry[]>();
+
+    items.forEach(item => {
+      if (!item?.id || !/^\d{4}-\d{2}-\d{2}$/.test(item.dateKey || '')) return;
+      const existing = state.days?.[item.dateKey]?.entries || [];
+      stored.push(item.id);
+      if (existing.some(e => e.id === item.id)) return;
+
+      let entry: FoodEntry;
+      if (item.unmeasured || !item.nutrition) {
+        entry = {
+          id: item.id,
+          time: item.time,
+          description: item.description || 'Eaten, not measured',
+          simpleName: item.description?.slice(0, 40) || 'A meal',
+          emoji: '🍽️',
+          quantity: 'not measured',
+          baseQuantity: 1,
+          unit: 'serving',
+          calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0,
+          giIndex: 'Unknown',
+          satiety: 'Medium',
+          unmeasured: true,
+          macrosPerUnit: { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 },
+        };
+      } else {
+        const n = coerceFood(item.nutrition);
+        entry = estimateMicrosIfMissing({
+          ...n,
+          id: item.id,
+          time: item.time,
+          description: item.description,
+          macrosPerUnit: {
+            calories: n.calories / n.baseQuantity,
+            protein: n.protein / n.baseQuantity,
+            carbs: n.carbs / n.baseQuantity,
+            fats: n.fats / n.baseQuantity,
+            fiber: n.fiber / n.baseQuantity,
+          },
+        });
+      }
+      byDay.set(item.dateKey, [...(byDay.get(item.dateKey) || []), entry]);
+      added.push(entry);
+    });
+
+    if (byDay.size) {
+      setState(prev => {
+        const days = { ...prev.days };
+        byDay.forEach((entries, key) => {
+          const day = days[key] || seededDay(prev.repeating, new Date(`${key}T00:00:00`).getDay());
+          const fresh = entries.filter(e => !day.entries.some(x => x.id === e.id));
+          // The inbox is oldest first; the day's list is newest first.
+          if (fresh.length) days[key] = { ...day, entries: [...fresh.reverse(), ...day.entries], isSaved: false };
+        });
+        return { ...prev, days };
+      });
+    }
+    return { stored, added };
   };
 
   const exportData = () => JSON.stringify({
@@ -605,7 +671,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       addEntry, updateEntry, deleteEntry, toggleFavorite, updateDayType, setRepeating, saveDay,
       toggleTheme, addProfile, updateProfile, deleteProfile, assignDayToProfile,
       addWater, setWaterTarget, setPauseBeforeLogging, recordPause, releaseDay,
-      restoreEntry, exportData, importData, saveError
+      restoreEntry, ingestNative, exportData, importData, saveError
     }}>
       {children}
     </StoreContext.Provider>
