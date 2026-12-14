@@ -56,9 +56,12 @@ struct RootView: View {
     @EnvironmentObject private var bridge: Bridge
 
     var body: some View {
+        // Edge to edge: the page pads itself with env(safe-area-inset-*), so the
+        // tab bar runs under the home indicator as a native one does.
         WebViewHost()
-            .ignoresSafeArea(.keyboard)
+            .ignoresSafeArea()
             .background((bridge.isDark ? Palette.darkBase : Palette.lightBase).ignoresSafeArea())
+            .preferredColorScheme(bridge.isDark ? .dark : .light)
             .fullScreenCover(item: $router.capture) { mode in
                 CaptureView(mode: mode) { router.capture = nil }
             }

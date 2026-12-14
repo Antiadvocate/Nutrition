@@ -25,7 +25,11 @@ type NativeMessage =
     }
   | { type: 'ack'; ids: string[] }
   | { type: 'theme'; theme: 'light' | 'dark' }
-  | { type: 'capture'; mode: 'photo' | 'text' };
+  | { type: 'capture'; mode: 'photo' | 'text' }
+  | { type: 'haptic'; kind: HapticKind };
+
+/** tap: a short soft buzz. select: a tick. The rest are the system's notification patterns. */
+export type HapticKind = 'tap' | 'select' | 'success' | 'warning' | 'error';
 
 /** A meal logged from the widget or Siri while the web app wasn't looking. */
 export type NativeInboxItem = {
@@ -54,6 +58,11 @@ export function postNative(message: NativeMessage) {
   } catch (e) {
     console.warn('Native bridge message failed:', e);
   }
+}
+
+/** A haptic, in the iOS app only. WKWebView has no vibration API of its own. */
+export function haptic(kind: HapticKind = 'tap') {
+  if (handler()) postNative({ type: 'haptic', kind });
 }
 
 /** Calls back with meals the native side is holding. Returns an unsubscribe. */

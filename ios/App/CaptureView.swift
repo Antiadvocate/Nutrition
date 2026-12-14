@@ -64,6 +64,8 @@ struct CaptureView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sensoryFeedback(.success, trigger: sent) { _, isSent in isSent }
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: image) { _, new in new != nil }
         .fullScreenCover(isPresented: $showCamera, onDismiss: { focusNoteSoon() }) {
             CameraPicker(image: $image).ignoresSafeArea()
         }

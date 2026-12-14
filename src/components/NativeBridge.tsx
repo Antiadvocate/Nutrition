@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { format } from 'date-fns';
 import { useStore } from '../store/StoreContext';
 import { getConfig, subscribeConfig, type AIConfig } from '../lib/openrouter';
-import { isNativeApp, onNativeInbox, postNative } from '../lib/native';
+import { haptic, isNativeApp, onNativeInbox, postNative } from '../lib/native';
 
 /**
  * Keeps the iOS shell in step with the store: hands it the OpenRouter config
@@ -42,6 +42,24 @@ export function NativeBridge() {
       unsubscribe();
       off();
     };
+  }, [native]);
+
+  // A short soft buzz on every control, the way native buttons feel. One
+  // listener here rather than a call in every component.
+  useEffect(() => {
+    if (!native) return;
+    let last = 0;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      const control = target?.closest?.('button, a[href], [role="button"], label, summary, select, input[type="checkbox"], input[type="radio"]');
+      if (!control || (control as HTMLButtonElement).disabled) return;
+      const now = performance.now();
+      if (now - last < 60) return; // a label click re-fires on its input
+      last = now;
+      haptic('tap');
+    };
+    document.addEventListener('click', onClick, { capture: true });
+    return () => document.removeEventListener('click', onClick, { capture: true });
   }, [native]);
 
   useEffect(() => {

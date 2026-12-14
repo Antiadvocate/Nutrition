@@ -23,7 +23,7 @@ type BriefingPeriod = 'daily' | 'weekly';
 // Custom ElegantMarkdown wrapper to ensure stunning typography matching the application's clean design philosophy
 function ElegantMarkdown({ children }: { children: string }) {
   return (
-    <div className="text-[var(--color-on-surface)] text-sm text-left leading-relaxed font-sans w-full space-y-4">
+    <div className="selectable text-[var(--color-on-surface)] text-sm text-left leading-relaxed font-sans w-full space-y-4">
       <Markdown
         components={{
           h1: ({ children }) => <span className="block text-2xl font-light mt-6 mb-3 text-[var(--color-on-surface)] tracking-tight font-display border-b border-[var(--color-outline)] pb-1">{children}</span>,
