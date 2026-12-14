@@ -1,6 +1,5 @@
 import AppIntents
 import UIKit
-import UniformTypeIdentifiers
 
 /// Logs a meal without opening the app: Siri, Shortcuts, the Action button.
 /// In Shortcuts it can be chained after "Take Photo" and "Dictate Text" for a
@@ -15,7 +14,7 @@ struct LogMealIntent: AppIntent {
     @Parameter(title: "What you ate", requestValueDialog: "What did you eat?")
     var meal: String
 
-    @Parameter(title: "Photo", supportedContentTypes: [.image])
+    @Parameter(title: "Photo", supportedTypeIdentifiers: ["public.image"])
     var photo: IntentFile?
 
     static var parameterSummary: some ParameterSummary {

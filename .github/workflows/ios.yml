@@ -58,8 +58,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build | tee build.log | grep -E "error:|warning: .*(Swift|swift)|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/Nutrition.app
+            build > build.log 2>&1 || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log || true
+          echo "--- warnings in our sources ---"
+          grep -E "ios/(App|Shared|Widget)/[^ ]+: warning:" build.log | sort -u | head -60 || true
+          grep -q "BUILD SUCCEEDED" build.log
 
       - name: Show compiler errors
         if: failure()
