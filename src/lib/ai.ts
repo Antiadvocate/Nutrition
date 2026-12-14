@@ -49,7 +49,7 @@ const NUMERIC_FIELDS = [
 ] as const;
 
 /** Models occasionally return numbers as strings, or drop a field. Square it up. */
-function coerceFood(raw: any) {
+export function coerceFood(raw: any) {
   const food = { ...(raw || {}) };
   NUMERIC_FIELDS.forEach(field => {
     const value = Number(food[field]);

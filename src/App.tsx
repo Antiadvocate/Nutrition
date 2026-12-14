@@ -16,6 +16,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toaster } from './components/ui/Toaster';
 import { AISettings } from './components/AISettings';
 import { PauseSheet } from './components/PauseSheet';
+import { NativeBridge } from './components/NativeBridge';
 import { LayoutGrid, Plus, Target, BrainCircuit, Sparkles, Loader2 } from 'lucide-react';
 
 function TabLoading() {
@@ -106,6 +107,7 @@ export default function App() {
         <Toaster />
         <AISettings />
         <PauseSheet />
+        <NativeBridge />
       </div>
     </StoreProvider>
   );

@@ -1,0 +1,98 @@
+# XcodeGen spec. The .xcodeproj is generated from this (CI does it; locally run
+# `xcodegen generate` in this folder after `npm run build` at the repo root).
+name: Nutrition
+options:
+  bundleIdPrefix: com.antiadvocate
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  Nutrition:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      # The built web app (vite → dist/) is bundled as-is and served to the
+      # web view over app://localhost.
+      - path: ../dist
+        type: folder
+        buildPhase: resources
+    entitlements:
+      path: App/Nutrition.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.antiadvocate.nutrition
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Nutrition
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Photograph a meal so its nutrition can be estimated.
+        NSPhotoLibraryUsageDescription: Choose a photo of a meal so its nutrition can be estimated.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.antiadvocate.nutrition
+            CFBundleURLSchemes:
+              - nutritionapp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.antiadvocate.nutrition
+        PRODUCT_NAME: Nutrition
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: NutritionWidget
+
+  NutritionWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+    entitlements:
+      path: Widget/NutritionWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.antiadvocate.nutrition
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Nutrition
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.antiadvocate.nutrition.Widget
+        PRODUCT_NAME: NutritionWidget
+        SKIP_INSTALL: YES
+
+schemes:
+  Nutrition:
+    build:
+      targets:
+        Nutrition: all
+        NutritionWidget: all
+    run:
+      config: Debug
+    archive:
+      config: Release
